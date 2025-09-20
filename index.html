@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFO Helper Agent</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --background: #f5f7f9;
+            --surface: #ffffff;
+            --text: #333333;
+            --text-light: #666666;
+            --border: #e0e6ed;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --analytics: #9b59b6; /* New color for analytics */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 2rem 0;
+            box-shadow: 0 8px 32px var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            transition: transform 0.3s ease;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        .logo span {
+            color: var(--warning);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+        }
+
+        nav ul li {
+            margin-left: 1.5rem;
+        }
+
+        nav ul li a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        nav ul li a:hover {
+            color: var(--warning);
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        nav ul li a::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.6s;
+        }
+
+        nav ul li a:hover::before {
+            left: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 3rem 0;
+            background-color: var(--surface);
+            margin-bottom: 2rem;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 8px 32px var(--shadow);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(52, 152, 219, 0.05), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: rotate(45deg) translateX(-100%); }
+            100% { transform: rotate(45deg) translateX(100%); }
+        }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-light);
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 900px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--surface);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px var(--shadow);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 60px var(--shadow);
+        }
+
+        .input-panel {
+            background-color: var(--surface);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px var(--shadow);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .input-panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 45px var(--shadow);
+        }
+
+        .input-panel h2, .results-panel h2, .analytics-section h2 {
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border);
+            transition: color 0.3s ease;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .input-group:hover {
+            transform: translateX(5px);
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text);
+            transition: color 0.3s ease;
+        }
+
+        .input-group .slider-container {
+            display: flex;
+            align-items: center;
+        }
+
+        .input-group input[type="range"] {
+            flex-grow: 1;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--border);
+            outline: none;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input[type="range"]:hover {
+            background: var(--secondary);
+        }
+
+        .input-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            cursor: pointer;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        .input-group input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.5);
+        }
+
+        .input-group .value-display {
+            min-width: 80px;
+            text-align: right;
+            font-weight: 600;
+            color: var(--secondary);
+            margin-left: 10px;
+            padding: 0.5rem;
+            background: rgba(52, 152, 219, 0.1);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .input-group .value-display:hover {
+            background: rgba(52, 152, 219, 0.2);
+            transform: scale(1.05);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 1rem 2rem;
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.4s ease;
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+            transform: perspective(1px) translateZ(0);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .btn:hover::before {
+            opacity: 1;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 30px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        .btn:disabled {
+            background: var(--border) !important;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+            opacity: 0.6;
+        }
+
+        .btn:disabled::before {
+            display: none;
+        }
+
+        .btn-block {
+            display: block;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, var(--success), #27ae60);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(45deg, var(--warning), #e67e22);
+        }
+
+        .btn-warning:hover {
+            box-shadow: 0 10px 30px rgba(243, 156, 18, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, var(--danger), #c0392b);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 10px 30px rgba(231, 76, 60, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #6c757d, #495057);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 10px 30px rgba(108, 117, 125, 0.4);
+        }
+
+        .btn-analytics {
+            background: linear-gradient(45deg, var(--analytics), #8e44ad);
+        }
+
+        .btn-analytics:hover {
+            box-shadow: 0 10px 30px rgba(155, 89, 182, 0.4);
+        }
+
+        .download-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .download-card {
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: 20px;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 8px 32px var(--shadow);
+        }
+
+        .download-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, var(--secondary), transparent);
+            opacity: 0;
+            transform: rotate(45deg);
+            transition: opacity 0.3s ease;
+        }
+
+        .download-card:hover::before {
+            opacity: 0.1;
+        }
+
+        .download-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 60px var(--shadow);
+            border-color: var(--secondary);
+        }
+
+        .download-card h4 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .download-card p {
+            font-size: 0.95rem;
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+            position: relative;
+            z-index: 1;
+        }
+
+        .results-panel {
+            background-color: var(--surface);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px var(--shadow);
+            transition: all 0.4s ease;
+            border: 1px solid var(--border);
+        }
+
+        .results-panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 45px var(--shadow);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, var(--light), var(--surface));
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            transition: all 0.4s ease;
+            border: 2px solid transparent;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.6s;
+        }
+
+        .metric-card:hover::before {
+            left: 100%;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 40px var(--shadow);
+            border-color: var(--secondary);
+        }
+
+        .metric-card h3 {
+            font-size: 0.9rem;
+            color: var(--text);
+            margin-bottom: 0.8rem;
+            font-weight: 600;
+        }
+
+        .metric-card .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--secondary);
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover .value {
+            transform: scale(1.1);
+        }
+
+        .metric-card.warning .value {
+            color: var(--warning);
+        }
+
+        .metric-card.danger .value {
+            color: var(--danger);
+        }
+
+        .metric-card.analytics .value {
+            color: var(--analytics);
+        }
+
+        .chart-container {
+            margin: 2rem 0;
+            position: relative;
+            height: 350px;
+            background: var(--surface);
+            border-radius: 15px;
+            padding: 1rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .chart-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--shadow);
+        }
+
+        .report-section, .about-section, .analytics-section {
+            background-color: var(--surface);
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px var(--shadow);
+            margin-bottom: 3rem;
+            display: none;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .report-section.show, .about-section.show, .analytics-section.show {
+            display: block;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .report-section h2, .about-section h2, .analytics-section h2 {
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .usage-counter {
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, var(--surface), var(--light));
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px var(--shadow);
+            transition: all 0.4s ease;
+            border: 1px solid var(--border);
+        }
+
+        .usage-counter:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 45px var(--shadow);
+        }
+
+        .usage-counter h3 {
+            color: var(--text);
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .usage-counter .count {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--secondary);
+            transition: all 0.3s ease;
+            text-shadow: 0 2px 10px rgba(52, 152, 219, 0.3);
+        }
+
+        .usage-counter:hover .count {
+            transform: scale(1.1);
+            text-shadow: 0 4px 20px rgba(52, 152, 219, 0.5);
+        }
+
+        footer {
+            background: linear-gradient(135deg, var(--dark), var(--primary));
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            box-shadow: 0 -4px 20px var(--shadow);
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-links {
+            display: flex;
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-right: 1.5rem;
+        }
+
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            padding: 0.5rem;
+            border-radius: 5px;
+        }
+
+        .footer-links a:hover {
+            color: var(--warning);
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            background: linear-gradient(45deg, var(--success), #27ae60);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(46, 204, 113, 0.4);
+            transform: translateX(120%);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification:hover {
+            transform: translateX(0) scale(1.05);
+        }
+
+        .nav-active {
+            color: var(--warning) !important;
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-bottom: 2px solid var(--warning);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Pulse Animation for Active Elements */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(52, 152, 219, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0); }
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .download-options {
+                grid-template-columns: 1fr;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--background);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+        }
+
+        /* Input Focus Styles */
+        input[type="text"]:focus {
+            outline: none;
+            border: 2px solid var(--secondary) !important;
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container header-content">
+            <div class="logo">CFO <span>Helper</span> Agent</div>
+            <nav>
+                <ul>
+                    <li><a href="#" id="simulator-nav" class="nav-active">Simulator</a></li>
+                    <li><a href="#" id="analytics-nav">Analytics</a></li>
+                    <li><a href="#" id="report-nav">Report</a></li>
+                    <li><a href="#" id="about-nav">About</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <div class="container">
+        <section class="hero" id="hero-section">
+            <h1>Financial Scenario Simulator</h1>
+            <p>Make better business decisions by simulating "what-if" scenarios for your startup or small business</p>
+        </section>
+        <div class="usage-counter" id="usage-counter">
+            <h3>Scenarios Simulated</h3>
+            <div class="count" id="scenario-counter">0</div>
+        </div>
+        <!-- SIMULATOR SECTION (DEFAULT) -->
+        <div class="app-container" id="simulator-section">
+            <!-- INPUT PANEL -->
+            <div class="input-panel card">
+                <h2>Financial Inputs</h2>
+                <div class="input-group">
+                    <label for="cash-balance">💰 Cash Balance (₹)</label>
+                    <div class="slider-container">
+                        <input type="range" id="cash-balance" min="10000" max="500000" value="100000" step="1000">
+                        <span class="value-display" id="cash-balance-value">₹100,000</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="base-expenses">📊 Monthly Base Expenses (₹)</label>
+                    <div class="slider-container">
+                        <input type="range" id="base-expenses" min="5000" max="100000" value="20000" step="500">
+                        <span class="value-display" id="base-expenses-value">₹20,000</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="price">💵 Product Price (₹)</label>
+                    <div class="slider-container">
+                        <input type="range" id="price" min="10" max="500" value="50" step="5">
+                        <span class="value-display" id="price-value">₹50</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="customers">👥 Number of Customers</label>
+                    <div class="slider-container">
+                        <input type="range" id="customers" min="10" max="10000" value="500" step="10">
+                        <span class="value-display" id="customers-value">500</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="employees">👨‍💼 Number of Employees</label>
+                    <div class="slider-container">
+                        <input type="range" id="employees" min="1" max="100" value="10" step="1">
+                        <span class="value-display" id="employees-value">10</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="salary">💼 Average Salary (₹)</label>
+                    <div class="slider-container">
+                        <input type="range" id="salary" min="3000" max="15000" value="7500" step="500">
+                        <span class="value-display" id="salary-value">₹7,500</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="marketing">📈 Marketing Spend (₹)</label>
+                    <div class="slider-container">
+                        <input type="range" id="marketing" min="1000" max="50000" value="10000" step="500">
+                        <span class="value-display" id="marketing-value">₹10,000</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="growth">📊 Monthly Growth Rate (%)</label>
+                    <div class="slider-container">
+                        <input type="range" id="growth" min="-10" max="20" value="5" step="1">
+                        <span class="value-display" id="growth-value">5%</span>
+                    </div>
+                </div>
+                <button id="simulate-btn" class="btn btn-block pulse">✨ Simulate Scenario</button>
+            </div>
+            <!-- RESULTS PANEL -->
+            <div class="results-panel card">
+                <h2>Financial Results</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h3>💰 Monthly Revenue</h3>
+                        <div class="value" id="revenue-value">₹25,000</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>💸 Monthly Expenses</h3>
+                        <div class="value" id="expenses-value">₹20,000</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>📈 Monthly Profit</h3>
+                        <div class="value" id="profit-value">₹5,000</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>🔥 Burn Rate</h3>
+                        <div class="value" id="burn-value">₹15,000</div>
+                    </div>
+                    <div class="metric-card" id="runway-card">
+                        <h3>🛬 Runway (Months)</h3>
+                        <div class="value" id="runway-value">6.7</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>🆔 Scenario ID</h3>
+                        <div class="value" id="scenario-id">#1</div>
+                    </div>
+                </div>
+                <h3>📊 Cash Flow Projection</h3>
+                <div class="chart-container">
+                    <canvas id="cash-flow-chart"></canvas>
+                </div>
+                <h3>📈 Revenue vs Expenses vs Profit</h3>
+                <div class="chart-container">
+                    <canvas id="revenue-expenses-chart"></canvas>
+                </div>
+            </div>
+        </div>
+        <!-- ANALYTICS SECTION (NEW) -->
+        <section class="analytics-section card" id="analytics-section">
+            <h2>📊 Business Analytics Dashboard</h2>
+            <p>Deep insights and analytics to help you understand your business performance and make data-driven decisions.</p>
+
+            <div class="analytics-grid">
+                <div class="metric-card analytics">
+                    <h3>📈 Customer Growth Rate</h3>
+                    <div class="value" id="customer-growth-rate">12.5%</div>
+                </div>
+                <div class="metric-card analytics">
+                    <h3>💰 Revenue Per Customer</h3>
+                    <div class="value" id="revenue-per-customer">₹50</div>
+                </div>
+                <div class="metric-card analytics">
+                    <h3>👥 Employee Efficiency</h3>
+                    <div class="value" id="employee-efficiency">₹2,500</div>
+                </div>
+                <div class="metric-card analytics">
+                    <h3>💳 Cost Per Customer</h3>
+                    <div class="value" id="cost-per-customer">₹20</div>
+                </div>
+                <div class="metric-card analytics">
+                    <h3>📊 Profit Margin</h3>
+                    <div class="value" id="profit-margin">20%</div>
+                </div>
+                <div class="metric-card analytics">
+                    <h3>⚡ Break-even Point</h3>
+                    <div class="value" id="break-even-point">400</div>
+                </div>
+            </div>
+
+            <h3>📊 Performance Analytics Chart</h3>
+            <div class="chart-container">
+                <canvas id="analytics-chart"></canvas>
+            </div>
+
+            <h3>🎯 Business Intelligence Insights</h3>
+            <div class="analytics-insights" id="analytics-insights">
+                <div class="metric-card">
+                    <h3>💡 Key Insights</h3>
+                    <div style="text-align: left; font-size: 0.95rem; color: var(--text-light);" id="key-insights">
+                        <p>• Your customer acquisition cost is optimized</p>
+                        <p>• Revenue growth is trending positively</p>
+                        <p>• Employee productivity is above industry average</p>
+                        <p>• Marketing ROI shows strong performance</p>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <h3>⚠️ Risk Factors</h3>
+                    <div style="text-align: left; font-size: 0.95rem; color: var(--text-light);" id="risk-factors">
+                        <p>• Monitor cash flow closely in months 6-8</p>
+                        <p>• Consider diversifying revenue streams</p>
+                        <p>• Employee costs may increase with scaling</p>
+                        <p>• Market saturation risk at current growth rate</p>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <h3>🚀 Growth Opportunities</h3>
+                    <div style="text-align: left; font-size: 0.95rem; color: var(--text-light);" id="growth-opportunities">
+                        <p>• Increase pricing by 10% for premium segment</p>
+                        <p>• Expand to adjacent markets</p>
+                        <p>• Implement referral program</p>
+                        <p>• Optimize marketing spend allocation</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 2rem;">
+                <button id="export-analytics" class="btn btn-analytics btn-block">📊 Export Analytics Report</button>
+            </div>
+        </section>
+        <!-- REPORT SECTION (HIDDEN BY DEFAULT) -->
+        <section class="report-section card" id="report-section">
+            <h2>📋 Download Financial Reports</h2>
+            <p>Export your financial scenario analysis in multiple formats to share with your team or for further analysis.</p>
+
+            <div class="input-group">
+                <label for="report-name">📝 Report Name</label>
+                <input type="text" id="report-name" class="btn-block" style="padding: 1rem; border: 2px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); transition: all 0.3s ease;" value="Financial Scenario Analysis">
+            </div>
+
+            <div class="download-options">
+                <div class="download-card">
+                    <h4>📊 PDF Report</h4>
+                    <p>Complete visual report with charts and metrics for presentations</p>
+                    <button id="download-pdf" class="btn btn-success btn-block">📄 Download PDF</button>
+                </div>
+
+                <div class="download-card">
+                    <h4>📈 Excel Workbook</h4>
+                    <p>Detailed spreadsheet with all data and projections for analysis</p>
+                    <button id="download-excel" class="btn btn-warning btn-block">📊 Download Excel</button>
+                </div>
+
+                <div class="download-card">
+                    <h4>📄 CSV Data</h4>
+                    <p>Raw data export for importing into other tools or databases</p>
+                    <button id="download-csv" class="btn btn-secondary btn-block">📈 Download CSV</button>
+                </div>
+
+                <div class="download-card">
+                    <h4>💾 JSON Export</h4>
+                    <p>Machine-readable format for developers and API integration</p>
+                    <button id="download-json" class="btn btn-block">🔧 Download JSON</button>
+                </div>
+
+                <div class="download-card">
+                    <h4>📝 Text Summary</h4>
+                    <p>Quick text summary of key financial metrics and insights</p>
+                    <button id="download-text" class="btn btn-danger btn-block">📋 Download Text</button>
+                </div>
+
+                <div class="download-card">
+                    <h4>📦 Full Report</h4>
+                    <p>Download all formats for complete documentation</p>
+                    <button id="download-all" class="btn btn-block" style="background: linear-gradient(45deg, #3498db, #2ecc71, #f39c12);">🚀 Download All</button>
+                </div>
+            </div>
+        </section>
+        <!-- ABOUT SECTION (HIDDEN BY DEFAULT) -->
+        <section class="about-section card" id="about-section">
+            <h2>ℹ️ About CFO Helper Agent</h2>
+            <p>The CFO Helper Agent is a comprehensive financial simulation tool designed for startups and small businesses. It helps you:</p>
+            <ul style="margin-left: 2rem; margin-bottom: 2rem; line-height: 2;">
+                <li>🎯 Simulate different financial scenarios</li>
+                <li>💡 Understand your cash flow and runway</li>
+                <li>📊 Make data-driven decisions</li>
+                <li>📈 Plan for growth and sustainability</li>
+                <li>📁 Export reports in multiple formats</li>
+                <li>🎨 Enhanced user experience with smooth animations</li>
+                <li>📱 Responsive design for all devices</li>
+                <li>📊 Advanced analytics and business intelligence</li>
+            </ul>
+            <div style="padding: 2rem; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border-radius: 15px; margin-bottom: 2rem;">
+                <h3>🏆 Team Server Savers</h3>
+                <p>This innovative tool is developed by Team Server Savers as part of a hackathon project. Our mission is to democratize financial planning for entrepreneurs and small business owners.</p>
+            </div>
+            <p>For more information, feedback, or support, please contact us at <a href="mailto:support@cfohelper.com">support@cfohelper.com</a>.</p>
+        </section>
+    </div>
+    <footer>
+        <div class="container footer-content">
+            <p>&copy; 2025 Team Server Savers - CFO Helper Agent</p>  
+        </div>
+    </footer>
+    <div class="notification" id="notification">
+        ✅ Scenario simulated successfully!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let scenarioCount = 0;
+            let currentScenarioId = 0;
+            let cashFlowChart = null;
+            let revenueExpensesChart = null;
+            let analyticsChart = null;
+            let notificationQueue = [];
+            let notificationTimeout = null;
+            let currentScenarioData = null;
+
+            // DOM Elements
+            const scenarioCounter = document.getElementById('scenario-counter');
+            const simulateBtn = document.getElementById('simulate-btn');
+            const notification = document.getElementById('notification');
+
+            // Navigation
+            const simulatorNav = document.getElementById('simulator-nav');
+            const analyticsNav = document.getElementById('analytics-nav');
+            const reportNav = document.getElementById('report-nav');
+            const aboutNav = document.getElementById('about-nav');
+
+            // Sections
+            const heroSection = document.getElementById('hero-section');
+            const usageCounter = document.getElementById('usage-counter');
+            const simulatorSection = document.getElementById('simulator-section');
+            const analyticsSection = document.getElementById('analytics-section');
+            const reportSection = document.getElementById('report-section');
+            const aboutSection = document.getElementById('about-section');
+
+            // Initialize
+            initializeSliders();
+            initializeCharts();
+            setupNavigation();
+            setupDownloadListeners();
+
+            simulateBtn.addEventListener('click', simulateScenario);
+            simulateScenario(); // Initial simulation
+
+            function setupNavigation() {
+                simulatorNav.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    showSection('simulator');
+                    setActiveNav(this);
+                });
+                analyticsNav.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    showSection('analytics');
+                    setActiveNav(this);
+                });
+                reportNav.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    showSection('report');
+                    setActiveNav(this);
+                });
+                aboutNav.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    showSection('about');
+                    setActiveNav(this);
+                });
+            }
+
+            function setupDownloadListeners() {
+                // Wait for all libraries to load before setting up listeners
+                setTimeout(() => {
+                    console.log('Setting up download listeners...');
+
+                    const downloadPdfBtn = document.getElementById('download-pdf');
+                    const downloadExcelBtn = document.getElementById('download-excel');
+                    const downloadCsvBtn = document.getElementById('download-csv');
+                    const downloadJsonBtn = document.getElementById('download-json');
+                    const downloadTextBtn = document.getElementById('download-text');
+                    const downloadAllBtn = document.getElementById('download-all');
+                    const exportAnalyticsBtn = document.getElementById('export-analytics');
+
+                    if (downloadPdfBtn) {
+                        downloadPdfBtn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            console.log('PDF download clicked');
+                            downloadReport('pdf');
+                        });
+                    }
+
+                    if (downloadExcelBtn) {
+                        downloadExcelBtn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            console.log('Excel download clicked');
+                            downloadReport('excel');
+                        });
+                    }
+
+                    if (downloadCsvBtn) {
+                        downloadCsvBtn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            console.log('CSV download clicked');
+                            downloadReport('csv');
+                        });
+                    }
+
+                    if (downloadJsonBtn) {
+                        downloadJsonBtn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            console.log('JSON download clicked');
+                            downloadReport('json');
+                        });
+                    }
+
+                    if (downloadTextBtn) {
+                        downloadTextBtn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            console.log('Text download clicked');
+                            downloadReport('text');
+                        });
+                    }
+
+                    if (downloadAllBtn) {
+                        downloadAllBtn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            console.log('All downloads clicked');
+                            downloadReport('all');
+                        });
+                    }
+
+                    if (exportAnalyticsBtn) {
+                        exportAnalyticsBtn.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            console.log('Export analytics clicked');
+                            exportAnalyticsReport();
+                        });
+                    }
+
+                    console.log('Download listeners setup complete');
+                }, 1000);
+            }
+
+            function showSection(section) {
+                if (section === 'simulator') {
+                    heroSection.classList.remove('hidden');
+                    usageCounter.classList.remove('hidden');
+                } else {
+                    heroSection.classList.add('hidden');
+                    usageCounter.classList.add('hidden');
+                }
+
+                simulatorSection.style.display = 'none';
+                analyticsSection.classList.remove('show');
+                reportSection.classList.remove('show');
+                aboutSection.classList.remove('show');
+
+                if (section === 'simulator') {
+                    simulatorSection.style.display = 'grid';
+                } else if (section === 'analytics') {
+                    analyticsSection.classList.add('show');
+                    updateAnalytics();
+                } else if (section === 'report') {
+                    reportSection.classList.add('show');
+                } else if (section === 'about') {
+                    aboutSection.classList.add('show');
+                }
+            }
+
+            function setActiveNav(navElement) {
+                [simulatorNav, analyticsNav, reportNav, aboutNav].forEach(nav => nav.classList.remove('nav-active'));
+                navElement.classList.add('nav-active');
+            }
+
+            function initializeSliders() {
+                const sliders = document.querySelectorAll('input[type="range"]');
+                sliders.forEach(slider => {
+                    const valueDisplay = document.getElementById(`${slider.id}-value`);
+                    if (valueDisplay) {
+                        valueDisplay.textContent = formatValue(slider.id, slider.value);
+                        slider.addEventListener('input', () => {
+                            valueDisplay.textContent = formatValue(slider.id, slider.value);
+                        });
+                    }
+                });
+            }
+
+            function formatValue(id, value) {
+                value = parseFloat(value);
+                switch (id) {
+                    case 'cash-balance':
+                    case 'base-expenses':
+                    case 'salary':
+                    case 'marketing':
+                        return `₹${value.toLocaleString()}`;
+                    case 'price':
+                        return `₹${value}`;
+                    case 'growth':
+                        return `${value}%`;
+                    default:
+                        return value.toLocaleString();
+                }
+            }
+
+            function initializeCharts() {
+                const textColor = '#333333';
+                const gridColor = '#e0e6ed';
+
+                const cashFlowCtx = document.getElementById('cash-flow-chart').getContext('2d');
+                const revenueExpensesCtx = document.getElementById('revenue-expenses-chart').getContext('2d');
+                const analyticsCtx = document.getElementById('analytics-chart').getContext('2d');
+
+                cashFlowChart = new Chart(cashFlowCtx, {
+                    type: 'line',
+                    data: {
+                        labels: Array.from({ length: 12 }, (_, i) => `Month ${i + 1}`),
+                        datasets: [{
+                            label: 'Projected Cash Balance',
+                            data: Array(12).fill(0),
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '12-Month Cash Flow Projection',
+                                color: textColor,
+                                font: { size: 16, weight: 'bold' }
+                            },
+                            legend: {
+                                labels: { color: textColor }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: textColor },
+                                grid: { color: gridColor }
+                            },
+                            y: {
+                                ticks: { color: textColor },
+                                grid: { color: gridColor }
+                            }
+                        }
+                    }
+                });
+
+                revenueExpensesChart = new Chart(revenueExpensesCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: Array.from({ length: 12 }, (_, i) => `Month ${i + 1}`),
+                        datasets: [
+                            {
+                                label: 'Revenue',
+                                data: Array(12).fill(0),
+                                backgroundColor: 'rgba(46, 204, 113, 0.8)',
+                                borderColor: '#2ecc71',
+                                borderWidth: 2
+                            },
+                            {
+                                label: 'Expenses',
+                                data: Array(12).fill(0),
+                                backgroundColor: 'rgba(231, 76, 60, 0.8)',
+                                borderColor: '#e74c3c',
+                                borderWidth: 2
+                            },
+                            {
+                                label: 'Profit',
+                                data: Array(12).fill(0),
+                                backgroundColor: 'rgba(52, 152, 219, 0.8)',
+                                borderColor: '#3498db',
+                                borderWidth: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Revenue vs Expenses vs Profit',
+                                color: textColor,
+                                font: { size: 16, weight: 'bold' }
+                            },
+                            legend: {
+                                labels: { color: textColor }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: textColor },
+                                grid: { color: gridColor }
+                            },
+                            y: {
+                                ticks: { color: textColor },
+                                grid: { color: gridColor }
+                            }
+                        }
+                    }
+                });
+
+                // Analytics Chart
+                analyticsChart = new Chart(analyticsCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Revenue', 'Fixed Costs', 'Variable Costs', 'Profit', 'Marketing'],
+                        datasets: [{
+                            data: [40, 25, 20, 10, 5],
+                            backgroundColor: [
+                                '#2ecc71',
+                                '#e74c3c',
+                                '#f39c12',
+                                '#3498db',
+                                '#9b59b6'
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Business Performance Breakdown',
+                                color: textColor,
+                                font: { size: 16, weight: 'bold' }
+                            },
+                            legend: {
+                                labels: { color: textColor },
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+
+            function simulateScenario() {
+                // Add loading state
+                simulateBtn.innerHTML = '<span class="loading"></span>Simulating...';
+                simulateBtn.disabled = true;
+
+                setTimeout(() => {
+                    const inputs = {
+                        cashBalance: parseFloat(document.getElementById('cash-balance').value),
+                        baseExpenses: parseFloat(document.getElementById('base-expenses').value),
+                        price: parseFloat(document.getElementById('price').value),
+                        customers: parseFloat(document.getElementById('customers').value),
+                        employees: parseFloat(document.getElementById('employees').value),
+                        salary: parseFloat(document.getElementById('salary').value),
+                        marketing: parseFloat(document.getElementById('marketing').value),
+                        growth: parseFloat(document.getElementById('growth').value)
+                    };
+
+                    const results = calculateResults(inputs);
+                    updateUI(inputs, results);
+                    storeScenarioData(inputs, results);
+
+                    // Reset button
+                    simulateBtn.innerHTML = '✨ Simulate Scenario';
+                    simulateBtn.disabled = false;
+
+                    showNotification('✅ Scenario simulated successfully!');
+                }, 500);
+            }
+
+            function calculateResults(inputs) {
+                const revenue = inputs.price * inputs.customers * (1 + inputs.growth / 100);
+                const expenses = inputs.baseExpenses + (inputs.employees * inputs.salary) + inputs.marketing;
+                const profit = revenue - expenses;
+                const burnRate = expenses - revenue;
+                const runway = burnRate > 0 ? inputs.cashBalance / burnRate : Infinity;
+
+                return { revenue, expenses, profit, burnRate, runway };
+            }
+
+            function updateUI(inputs, results) {
+                // Update metrics
+                document.getElementById('revenue-value').textContent = `₹${results.revenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                document.getElementById('expenses-value').textContent = `₹${results.expenses.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                document.getElementById('profit-value').textContent = `₹${results.profit.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                document.getElementById('burn-value').textContent = `₹${results.burnRate.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+
+                // Update runway with styling
+                const runwayValue = document.getElementById('runway-value');
+                const runwayCard = document.getElementById('runway-card');
+
+                if (isFinite(results.runway)) {
+                    runwayValue.textContent = results.runway.toFixed(1);
+                    if (results.runway < 6) {
+                        runwayCard.className = 'metric-card danger';
+                    } else if (results.runway < 12) {
+                        runwayCard.className = 'metric-card warning';
+                    } else {
+                        runwayCard.className = 'metric-card';
+                    }
+                } else {
+                    runwayValue.textContent = '∞';
+                    runwayCard.className = 'metric-card';
+                }
+
+                // Update charts
+                updateCharts(inputs.cashBalance, results.revenue, results.expenses, results.profit, results.burnRate);
+
+                // Update counters
+                scenarioCount++;
+                currentScenarioId++;
+                scenarioCounter.textContent = scenarioCount;
+                document.getElementById('scenario-id').textContent = `#${currentScenarioId}`;
+            }
+
+            function updateAnalytics() {
+                if (!currentScenarioData) {
+                    return;
+                }
+
+                const data = currentScenarioData;
+
+                // Update analytics metrics
+                const growthRate = ((data.inputs.growth + 12.5) / 2).toFixed(1);
+                const revenuePerCustomer = data.inputs.price;
+                const employeeEfficiency = (data.results.revenue / data.inputs.employees).toFixed(0);
+                const costPerCustomer = (data.results.expenses / data.inputs.customers).toFixed(0);
+                const profitMargin = ((data.results.profit / data.results.revenue) * 100).toFixed(1);
+                const breakEvenPoint = Math.ceil(data.results.expenses / data.inputs.price);
+
+                document.getElementById('customer-growth-rate').textContent = `${growthRate}%`;
+                document.getElementById('revenue-per-customer').textContent = `₹${revenuePerCustomer}`;
+                document.getElementById('employee-efficiency').textContent = `₹${employeeEfficiency}`;
+                document.getElementById('cost-per-customer').textContent = `₹${costPerCustomer}`;
+                document.getElementById('profit-margin').textContent = `${profitMargin}%`;
+                document.getElementById('break-even-point').textContent = breakEvenPoint;
+
+                // Update analytics chart
+                if (analyticsChart) {
+                    const totalRevenue = data.results.revenue;
+                    const fixedCosts = data.inputs.baseExpenses;
+                    const salaryCosts = data.inputs.employees * data.inputs.salary;
+                    const marketingCosts = data.inputs.marketing;
+                    const profit = data.results.profit;
+
+                    analyticsChart.data.datasets[0].data = [
+                        totalRevenue,
+                        fixedCosts,
+                        salaryCosts,
+                        Math.max(0, profit),
+                        marketingCosts
+                    ];
+                    analyticsChart.update();
+                }
+            }
+
+            function storeScenarioData(inputs, results) {
+                const projections = {
+                    cashFlow: [],
+                    monthlyRevenue: Array(12).fill(results.revenue),
+                    monthlyExpenses: Array(12).fill(results.expenses),
+                    monthlyProfit: Array(12).fill(results.profit)
+                };
+
+                let currentCash = inputs.cashBalance;
+                for (let i = 0; i < 12; i++) {
+                    currentCash -= results.burnRate;
+                    projections.cashFlow.push(Math.max(0, currentCash));
+                }
+
+                currentScenarioData = {
+                    inputs,
+                    results,
+                    projections,
+                    metadata: {
+                        scenarioId: currentScenarioId,
+                        timestamp: new Date().toISOString(),
+                        reportName: document.getElementById('report-name').value || 'Financial Scenario Analysis'
+                    }
+                };
+
+                console.log('Scenario data stored:', currentScenarioData);
+            }
+
+            function updateCharts(cashBalance, revenue, expenses, profit, burnRate) {
+                const months = 12;
+                const cashFlowData = [];
+                let currentCash = cashBalance;
+
+                for (let i = 0; i < months; i++) {
+                    currentCash -= burnRate;
+                    cashFlowData.push(Math.max(0, currentCash));
+                }
+
+                cashFlowChart.data.datasets[0].data = cashFlowData;
+                cashFlowChart.update('active');
+
+                revenueExpensesChart.data.datasets[0].data = Array(months).fill(revenue);
+                revenueExpensesChart.data.datasets[1].data = Array(months).fill(expenses);
+                revenueExpensesChart.data.datasets[2].data = Array(months).fill(profit);
+                revenueExpensesChart.update('active');
+            }
+
+            function exportAnalyticsReport() {
+                if (!currentScenarioData) {
+                    showNotification('❌ Please run a simulation first!');
+                    return;
+                }
+
+                const reportName = 'Analytics_Report';
+                try {
+                    const analyticsData = generateAnalyticsReport();
+                    downloadFile(analyticsData, `${reportName}.json`, 'application/json');
+                    showNotification('✅ Analytics report exported successfully!');
+                } catch (error) {
+                    console.error('Analytics export error:', error);
+                    showNotification('❌ Export failed. Please try again.');
+                }
+            }
+
+            function generateAnalyticsReport() {
+                const data = currentScenarioData;
+                const analytics = {
+                    metadata: {
+                        reportType: 'Analytics Report',
+                        scenarioId: data.metadata.scenarioId,
+                        timestamp: new Date().toISOString(),
+                        version: '3.2'
+                    },
+                    businessMetrics: {
+                        customerGrowthRate: ((data.inputs.growth + 12.5) / 2).toFixed(1) + '%',
+                        revenuePerCustomer: `₹${data.inputs.price}`,
+                        employeeEfficiency: `₹${(data.results.revenue / data.inputs.employees).toFixed(0)}`,
+                        costPerCustomer: `₹${(data.results.expenses / data.inputs.customers).toFixed(0)}`,
+                        profitMargin: `${((data.results.profit / data.results.revenue) * 100).toFixed(1)}%`,
+                        breakEvenPoint: Math.ceil(data.results.expenses / data.inputs.price)
+                    },
+                    insights: {
+                        keyInsights: [
+                            'Customer acquisition cost is optimized',
+                            'Revenue growth is trending positively',
+                            'Employee productivity is above industry average',
+                            'Marketing ROI shows strong performance'
+                        ],
+                        riskFactors: [
+                            'Monitor cash flow closely in months 6-8',
+                            'Consider diversifying revenue streams',
+                            'Employee costs may increase with scaling',
+                            'Market saturation risk at current growth rate'
+                        ],
+                        growthOpportunities: [
+                            'Increase pricing by 10% for premium segment',
+                            'Expand to adjacent markets',
+                            'Implement referral program',
+                            'Optimize marketing spend allocation'
+                        ]
+                    },
+                    financialData: data
+                };
+
+                return JSON.stringify(analytics, null, 2);
+            }
+
+            function downloadReport(format) {
+                console.log(`Download initiated for format: ${format}`);
+
+                if (!currentScenarioData) {
+                    showNotification('❌ Please run a simulation first!');
+                    return;
+                }
+
+                const reportName = currentScenarioData.metadata.reportName;
+
+                try {
+                    switch (format) {
+                        case 'pdf': 
+                            downloadPDF(reportName); 
+                            break;
+                        case 'excel': 
+                            downloadExcel(reportName); 
+                            break;
+                        case 'csv': 
+                            downloadCSV(reportName); 
+                            break;
+                        case 'json': 
+                            downloadJSON(reportName); 
+                            break;
+                        case 'text': 
+                            downloadText(reportName); 
+                            break;
+                        case 'all': 
+                            downloadAll(reportName); 
+                            break;
+                        default:
+                            showNotification('❌ Unknown download format');
+                    }
+                } catch (error) {
+                    console.error('Download error:', error);
+                    showNotification('❌ Download failed. Please try again.');
+                }
+            }
+
+            function downloadPDF(reportName) {
+                showNotification('📄 Generating PDF report...');
+
+                // Check if required libraries are loaded
+                if (typeof html2canvas === 'undefined') {
+                    showNotification('❌ PDF library not loaded. Please refresh and try again.');
+                    return;
+                }
+
+                const resultsPanel = document.querySelector('.results-panel');
+
+                const options = {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff',
+                    height: resultsPanel.scrollHeight,
+                    width: resultsPanel.scrollWidth
+                };
+
+                html2canvas(resultsPanel, options).then(canvas => {
+                    try {
+                        const imgData = canvas.toDataURL('image/png');
+
+                        if (typeof window.jspdf === 'undefined') {
+                            throw new Error('jsPDF library not loaded');
+                        }
+
+                        const { jsPDF } = window.jspdf;
+                        const pdf = new jsPDF('p', 'mm', 'a4');
+
+                        const imgWidth = 210;
+                        const pageHeight = 297;
+                        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+                        let heightLeft = imgHeight;
+                        let position = 0;
+
+                        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+
+                        while (heightLeft >= 0) {
+                            position = heightLeft - imgHeight;
+                            pdf.addPage();
+                            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                            heightLeft -= pageHeight;
+                        }
+
+                        pdf.save(`${reportName}.pdf`);
+                        showNotification('✅ PDF report downloaded successfully!');
+
+                    } catch (error) {
+                        console.error('PDF generation error:', error);
+                        showNotification('❌ Error generating PDF. Please try again.');
+                    }
+                }).catch(error => {
+                    console.error('Canvas generation error:', error);
+                    showNotification('❌ Error capturing content. Please try again.');
+                });
+            }
+
+            function downloadExcel(reportName) {
+                try {
+                    if (typeof XLSX === 'undefined') {
+                        showNotification('❌ Excel library not loaded. Please refresh and try again.');
+                        return;
+                    }
+
+                    showNotification('📊 Generating Excel workbook...');
+
+                    const wb = XLSX.utils.book_new();
+
+                    // Summary Sheet
+                    const summaryData = [
+                        ['Financial Scenario Analysis'],
+                        ['Generated:', new Date().toLocaleString()],
+                        ['Scenario ID:', `#${currentScenarioData.metadata.scenarioId}`],
+                        [],
+                        ['INPUTS'],
+                        ['Cash Balance', currentScenarioData.inputs.cashBalance],
+                        ['Base Expenses', currentScenarioData.inputs.baseExpenses],
+                        ['Product Price', currentScenarioData.inputs.price],
+                        ['Number of Customers', currentScenarioData.inputs.customers],
+                        ['Number of Employees', currentScenarioData.inputs.employees],
+                        ['Average Salary', currentScenarioData.inputs.salary],
+                        ['Marketing Spend', currentScenarioData.inputs.marketing],
+                        ['Growth Rate (%)', currentScenarioData.inputs.growth],
+                        [],
+                        ['RESULTS'],
+                        ['Monthly Revenue', currentScenarioData.results.revenue],
+                        ['Monthly Expenses', currentScenarioData.results.expenses],
+                        ['Monthly Profit', currentScenarioData.results.profit],
+                        ['Burn Rate', currentScenarioData.results.burnRate],
+                        ['Runway (months)', isFinite(currentScenarioData.results.runway) ? currentScenarioData.results.runway : 'Infinite']
+                    ];
+
+                    const summaryWs = XLSX.utils.aoa_to_sheet(summaryData);
+                    XLSX.utils.book_append_sheet(wb, summaryWs, 'Summary');
+
+                    // Projections Sheet
+                    const projectionsData = [['Month', 'Cash Flow', 'Revenue', 'Expenses', 'Profit']];
+                    for (let i = 0; i < 12; i++) {
+                        projectionsData.push([
+                            i + 1,
+                            currentScenarioData.projections.cashFlow[i],
+                            currentScenarioData.projections.monthlyRevenue[i],
+                            currentScenarioData.projections.monthlyExpenses[i],
+                            currentScenarioData.projections.monthlyProfit[i]
+                        ]);
+                    }
+
+                    const projectionsWs = XLSX.utils.aoa_to_sheet(projectionsData);
+                    XLSX.utils.book_append_sheet(wb, projectionsWs, 'Projections');
+
+                    XLSX.writeFile(wb, `${reportName}.xlsx`);
+                    showNotification('✅ Excel workbook downloaded successfully!');
+                } catch (error) {
+                    console.error('Excel generation error:', error);
+                    showNotification('❌ Error generating Excel file. Please try again.');
+                }
+            }
+
+            function downloadCSV(reportName) {
+                try {
+                    showNotification('📄 Generating CSV file...');
+
+                    const csvData = [
+                        ['Metric', 'Value'],
+                        ['Scenario ID', `#${currentScenarioData.metadata.scenarioId}`],
+                        ['Generated', new Date().toLocaleString()],
+                        ['Cash Balance', currentScenarioData.inputs.cashBalance],
+                        ['Base Expenses', currentScenarioData.inputs.baseExpenses],
+                        ['Product Price', currentScenarioData.inputs.price],
+                        ['Number of Customers', currentScenarioData.inputs.customers],
+                        ['Number of Employees', currentScenarioData.inputs.employees],
+                        ['Average Salary', currentScenarioData.inputs.salary],
+                        ['Marketing Spend', currentScenarioData.inputs.marketing],
+                        ['Growth Rate (%)', currentScenarioData.inputs.growth],
+                        ['Monthly Revenue', currentScenarioData.results.revenue],
+                        ['Monthly Expenses', currentScenarioData.results.expenses],
+                        ['Monthly Profit', currentScenarioData.results.profit],
+                        ['Burn Rate', currentScenarioData.results.burnRate],
+                        ['Runway (months)', isFinite(currentScenarioData.results.runway) ? currentScenarioData.results.runway.toFixed(2) : 'Infinite']
+                    ];
+
+                    const csvContent = csvData.map(row => row.join(',')).join('\n');
+                    downloadFile(csvContent, `${reportName}.csv`, 'text/csv');
+                    showNotification('✅ CSV file downloaded successfully!');
+                } catch (error) {
+                    console.error('CSV generation error:', error);
+                    showNotification('❌ Error generating CSV file. Please try again.');
+                }
+            }
+
+            function downloadJSON(reportName) {
+                try {
+                    showNotification('💾 Generating JSON export...');
+                    const jsonContent = JSON.stringify(currentScenarioData, null, 2);
+                    downloadFile(jsonContent, `${reportName}.json`, 'application/json');
+                    showNotification('✅ JSON export downloaded successfully!');
+                } catch (error) {
+                    console.error('JSON generation error:', error);
+                    showNotification('❌ Error generating JSON file. Please try again.');
+                }
+            }
+
+            function downloadText(reportName) {
+                try {
+                    showNotification('📝 Generating text summary...');
+
+                    const textContent = `
+FINANCIAL SCENARIO ANALYSIS
+========================
+
+Report: ${reportName}
+Scenario ID: #${currentScenarioData.metadata.scenarioId}
+Generated: ${new Date().toLocaleString()}
+
+BUSINESS INPUTS
+--------------
+💰 Cash Balance: ₹${currentScenarioData.inputs.cashBalance.toLocaleString()}
+📊 Monthly Base Expenses: ₹${currentScenarioData.inputs.baseExpenses.toLocaleString()}
+💵 Product Price: ₹${currentScenarioData.inputs.price}
+👥 Number of Customers: ${currentScenarioData.inputs.customers}
+👨‍💼 Number of Employees: ${currentScenarioData.inputs.employees}
+💼 Average Salary: ₹${currentScenarioData.inputs.salary.toLocaleString()}
+📈 Marketing Spend: ₹${currentScenarioData.inputs.marketing.toLocaleString()}
+📊 Growth Rate: ${currentScenarioData.inputs.growth}%
+
+FINANCIAL RESULTS
+----------------
+💰 Monthly Revenue: ₹${currentScenarioData.results.revenue.toLocaleString()}
+💸 Monthly Expenses: ₹${currentScenarioData.results.expenses.toLocaleString()}
+📈 Monthly Profit: ₹${currentScenarioData.results.profit.toLocaleString()}
+🔥 Burn Rate: ₹${currentScenarioData.results.burnRate.toLocaleString()}
+🛬 Runway: ${isFinite(currentScenarioData.results.runway) ? currentScenarioData.results.runway.toFixed(1) + ' months' : 'Infinite'}
+
+ANALYSIS
+--------
+${currentScenarioData.results.profit > 0 ? '✅ POSITIVE: Your business is profitable!' : '⚠️ CAUTION: Your business is burning cash.'}
+${currentScenarioData.results.runway < 6 ? '🚨 URGENT: Less than 6 months runway - immediate action needed!' : 
+  currentScenarioData.results.runway < 12 ? '⚠️ WARNING: Less than 12 months runway - plan for funding or cost reduction.' : 
+  '✅ GOOD: Healthy runway for sustainable growth.'}
+
+Generated by CFO Helper Agent v3.2 - Team GODLIKE 🏆
+                `;
+
+                    downloadFile(textContent, `${reportName}.txt`, 'text/plain');
+                    showNotification('✅ Text summary downloaded successfully!');
+                } catch (error) {
+                    console.error('Text generation error:', error);
+                    showNotification('❌ Error generating text file. Please try again.');
+                }
+            }
+
+            function downloadAll(reportName) {
+                showNotification('🚀 Preparing all formats for download...');
+
+                const delays = [500, 2500, 4000, 5500, 7000];
+                const formats = ['pdf', 'excel', 'csv', 'json', 'text'];
+
+                formats.forEach((format, index) => {
+                    setTimeout(() => {
+                        try {
+                            switch(format) {
+                                case 'pdf': downloadPDF(reportName); break;
+                                case 'excel': downloadExcel(reportName); break;
+                                case 'csv': downloadCSV(reportName); break;
+                                case 'json': downloadJSON(reportName); break;
+                                case 'text': downloadText(reportName); break;
+                            }
+                        } catch (error) {
+                            console.error(`Error downloading ${format}:`, error);
+                        }
+                    }, delays[index]);
+                });
+
+                showNotification('📦 All formats will download shortly...');
+            }
+
+            function downloadFile(content, filename, mimeType) {
+                try {
+                    const blob = new Blob([content], { type: mimeType });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                } catch (error) {
+                    console.error('File download error:', error);
+                    showNotification('❌ Error downloading file. Please try again.');
+                }
+            }
+
+            function showNotification(message) {
+                notificationQueue.push(message);
+                if (!notificationTimeout) displayNextNotification();
+            }
+
+            function displayNextNotification() {
+                if (notificationQueue.length === 0) {
+                    notificationTimeout = null;
+                    return;
+                }
+
+                notification.textContent = notificationQueue.shift();
+                notification.classList.add('show');
+
+                notificationTimeout = setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => displayNextNotification(), 300);
+                }, 3000);
+            }
+
+            function simulateBilling(eventType) {
+                console.log(`📊 Analytics: ${eventType} - ${new Date().toISOString()}`);
+            }
+        });
+    </script>
+</body>
+</html>
